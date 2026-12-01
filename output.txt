@@ -18,16 +18,16 @@ Datasets before cleaning:
 dataset1: depression, dataset2: nodepression
 Number of posts in dataset1: 3208
 Number of posts in dataset2: 5161
-Average word count in dataset1: 41.567331670822945
-Average word count in dataset2: 87.58225150164697
-Average character count in dataset1: 223.9392144638404
-Average character count in dataset2: 469.76690563844215
+Average word count in dataset1: 41.567
+Average word count in dataset2: 87.582
+Average character count in dataset1: 223.939
+Average character count in dataset2: 469.767
 
 After cleaning: 
 dataset1: depression, dataset2: nodepression
 Number of posts in dataset1: 2365
 Number of posts in dataset2: 5102
-Average word count in dataset1: 42.88329809725158
-Average word count in dataset2: 88.68071344570757
-Average character count in dataset1: 220.7906976744186
-Average character count in dataset2: 459.4264994119953
+Average word count in dataset1: 42.883
+Average word count in dataset2: 88.681
+Average character count in dataset1: 220.791
+Average character count in dataset2: 459.426
