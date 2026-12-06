@@ -3,7 +3,7 @@ from collections import Counter as C
 from nltk.corpus import stopwords
 
 # added a few words that weren't there for some reason
-stops = set(stopwords.words('english')) | {'us', 'would'}
+stops = set(stopwords.words('english')) | {'us', 'would', 'im'}
 
 
 def clean_text(text: str) -> str:
@@ -34,7 +34,7 @@ class RedditPost:
 
     def __init__(self, text: str, source: str):
         self.text = text
-        self.source = source  # depression or nodepression
+        self.source = source  # depression or non-depression
         self.cleaned = False
 
     def clean_text(self):
@@ -60,7 +60,7 @@ class RedditDataset:
         self.source = source
         if source == 'depression':
             filename = 'dp_posts.tsv'
-        elif source == 'nodepression':
+        elif source == 'non-depression':
             filename = 'nondp_posts.tsv'
         else:
             raise ValueError('source can be "depression" or "non-depression"')
@@ -88,9 +88,11 @@ class RedditDataset:
         self.posts = cleaned
 
     def post_count(self) -> int:
+        """returns number of posts"""
         return len(self.posts)
 
     def average_word_count(self) -> float:
+        """returns average word count in posts"""
         if self.posts:
             word_count = []
             for post in self.posts:
@@ -100,6 +102,7 @@ class RedditDataset:
             return 0
 
     def average_character_count(self) -> float:
+        """returns average character count"""
         if self.posts:
             char_count = []
             for post in self.posts:
@@ -149,26 +152,25 @@ class RedditAnalyzer:
         """Returns the number of posts for each dataset"""
         count_a = len(self.a.posts)
         count_b = len(self.b.posts)
-        return (f'Number of posts in dataset1: {count_a}'
-                f'\nNumber of posts in dataset2: {count_b}')
+        return (f'Number of posts in {self.a.source}: {count_a}'
+                f'\nNumber of posts in {self.b.source}: {count_b}')
 
     def compare_average_word_count(self) -> str:
         """Returns average word count for each dataset"""
         avg_w_a = self.a.average_word_count()
         avg_w_b = self.b.average_word_count()
-        return (f'Average word count in dataset1: {avg_w_a}\n'
-                f'Average word count in dataset2: {avg_w_b}')
+        return (f'Average word count in {self.a.source}: {avg_w_a}\n'
+                f'Average word count in {self.b.source}: {avg_w_b}')
 
     def compare_average_character_count(self) -> str:
         """Returns average character count for each dataset"""
         avg_ch_a = self.a.average_character_count()
         avg_ch_b = self.b.average_character_count()
-        return (f'Average character count in dataset1: {avg_ch_a}\n'
-                f'Average character count in dataset2: {avg_ch_b}')
+        return (f'Average character count in {self.a.source}: {avg_ch_a}\n'
+                f'Average character count in {self.b.source}: {avg_ch_b}')
 
     def print_summary(self) -> None:
         """Prints a summary of stats for the datasets"""
-        print(f'dataset1: {self.a.source}, dataset2: {self.b.source}')
         print(self.compare_post_counts())
         print(self.compare_average_word_count())
         print(self.compare_average_character_count())
@@ -180,6 +182,7 @@ class WordFrequencyAnalyzer:
     def __init__(self, data1, data2):
         self.a = data1
         self.b = data2
+        self.counted = False
 
     def clean_and_remove_stops(self) -> None:
         """cleans the texts and removes stopwords"""
@@ -189,16 +192,36 @@ class WordFrequencyAnalyzer:
                 post.clean_text()
                 dataset.words += remove_stopwords(post.text)
 
-    def compare_and_write(self) -> None:
-        """Finds the most common words per dataset and writes them into a .tsv file"""
-        most_freq_a = C(self.a.words).most_common()
-        most_freq_b = C(self.b.words).most_common()
+    def make_counters(self) -> None:
+        self.a.counts = C(self.a.words)
+        self.b.counts = C(self.b.words)
+        self.counted = True
+
+    def compare_freq_words(self, n: int = 50) -> str:
+        """compares the n (default 50) most frequent words in the datasets.
+        reports words in common and words unique to each dataset"""
+        if not self.counted:
+            self.make_counters()
+        a_mc = [word for word, count in self.a.counts.most_common(n)]
+        b_mc = [word for word, count in self.b.counts.most_common(n)]
+        common_words = set(a_mc) & set(b_mc)
+        a_not_b = set(a_mc) - set(b_mc)
+        b_not_a = set(b_mc) - set(a_mc)
+        return (f'Words common for {self.a.source} and '
+                f'{self.b.source} among the {n} most frequent:\n{common_words}\n'
+                f'Words in {self.a.source} but not in {self.b.source} among the {n} most frequent:\n{a_not_b}\n'
+                f'Words in {self.b.source} but not in {self.a.source} among the {n} most frequent:\n{b_not_a}')
+
+    def write(self) -> None:
+        """Writes the words+frequencies into a .tsv file"""
+        if not self.counted:
+            self.make_counters()
         with open('word_freq.tsv', 'w', encoding='utf-8') as f:
             # column titles
             print(f'{self.a.source} words\t{self.a.source} % count/total\t'
-                  f'{self.b.source} words\t{self.b.source} % count/total\t', file=f)
+                  f'{self.b.source} words\t{self.b.source} % count/total', file=f)
             # data
-            for word_a, word_b in zip(most_freq_a, most_freq_b):
+            for word_a, word_b in zip(self.a.counts.most_common(), self.b.counts.most_common()):
                 print(f'{word_a[0]}\t{(word_a[1] / len(self.a.words)) * 100: .2f}\t'
                       f'{word_b[0]}\t{(word_b[1] / len(self.b.words)) * 100: .2f}', file=f)
 
@@ -206,11 +229,11 @@ class WordFrequencyAnalyzer:
 def main():
     # initializing the datasets + comparison
     depression = RedditDataset('depression')
-    nodepression = RedditDataset('nodepression')
+    nodepression = RedditDataset('non-depression')
     compare = RedditAnalyzer(depression, nodepression)
     # an example post
     example_post = nodepression.longest_post()
-    print('This is the longest nondepression post:')
+    print('This is the longest non-depression post:')
     example_post.display()
     print()
     # before cleaning
@@ -232,10 +255,12 @@ def main():
     print()
     print('After cleaning: ')
     compare.print_summary()
+    print()
     # finding and writing the most frequent words
     freq_compare = WordFrequencyAnalyzer(depression, nodepression)
     freq_compare.clean_and_remove_stops()
-    freq_compare.compare_and_write()
+    print(freq_compare.compare_freq_words(20))
+    freq_compare.write()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+1. What differences do you observe in the number of posts after cleaning?
+- The number decreases. I don't show it in the output, but there were a ton of empty lines - the original files are about twice as long as the cleaned ones. Not that many duplicates. Some additional empty posts or, perhaps, posts consisting of random characters were also removed, but the difference isn't that big, I think.
+2. How do average word count and character count compare?
+- The non-depression posts seem to be a bit longer on average.
+3. What cleaning decisions did you make, and how might they affect the results?
+- It's hard to tell if anything I did made a huge difference, aside from normalizing whitespace and removing special characters. The other things I decided to clean (like - and / as word separators, or normalizing different asterisks) just beacuse I saw them when glancing over the data, I'm not sure if they are frequent enough to really make a difference.
